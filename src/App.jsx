@@ -51,6 +51,8 @@ function App() {
   const [isGettingLocation, setIsGettingLocation] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [locationStatus, setLocationStatus] = useState("default");
+  const [lastSearchInfo, setLastSearchInfo] = useState(null);
 
   const selectedCategory = useMemo(() => {
     return (
@@ -85,6 +87,7 @@ function App() {
 
     if (!navigator.geolocation) {
       setIsGettingLocation(false);
+      setLocationStatus("unsupported");
       setErrorMessage("Tu navegador no soporta geolocalización.");
       return;
     }
@@ -95,19 +98,46 @@ function App() {
           lat: position.coords.latitude,
           lng: position.coords.longitude,
         });
+
+        setLocationStatus("detected");
         setIsGettingLocation(false);
       },
-      () => {
+      (error) => {
+        console.warn("Geolocation error:", error);
+
         setIsGettingLocation(false);
+        setLocationStatus("default");
+
+        if (error.code === error.PERMISSION_DENIED) {
+          setErrorMessage(
+            "Permiso de ubicación denegado. Activa la ubicación para localhost en tu navegador.",
+          );
+          return;
+        }
+
+        if (error.code === error.POSITION_UNAVAILABLE) {
+          setErrorMessage(
+            "Tu ubicación no está disponible. Revisa que Windows tenga activados los servicios de ubicación.",
+          );
+          return;
+        }
+
+        if (error.code === error.TIMEOUT) {
+          setErrorMessage(
+            "La ubicación tardó demasiado en responder. Intenta de nuevo.",
+          );
+          return;
+        }
+
         setErrorMessage(
-          "No se pudo obtener tu ubicación. Activa el permiso de ubicación o busca desde la posición por defecto."
+          "No se pudo obtener tu ubicación. Revisa permisos del navegador y ubicación de Windows.",
         );
       },
       {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 0,
-      }
+        enableHighAccuracy: false,
+        timeout: 15000,
+        maximumAge: 60000,
+      },
     );
   }
 
@@ -126,17 +156,22 @@ function App() {
         category: selectedCategory,
       });
 
+      setLastSearchInfo({
+        categoryLabel: selectedCategory.label,
+        radius,
+      });
+
       setPlaces(results);
 
       if (results.length === 0) {
         setErrorMessage(
-          "No encontré lugares para ese filtro dentro del radio seleccionado."
+          "No encontré lugares para ese filtro dentro del radio seleccionado.",
         );
       }
     } catch (error) {
       console.error(error);
       setErrorMessage(
-        "Ocurrió un error al buscar lugares. Intenta con otro radio o categoría."
+        "Ocurrió un error al buscar lugares. Intenta con otro radio o categoría.",
       );
     } finally {
       setIsSearching(false);
@@ -149,6 +184,34 @@ function App() {
   }
 
   const mapCenter = userPosition || DEFAULT_CENTER;
+
+  function getLocationStatusText() {
+    if (isGettingLocation) {
+      return "Obteniendo ubicación...";
+    }
+
+    if (locationStatus === "detected") {
+      return "Ubicación detectada correctamente";
+    }
+
+    if (locationStatus === "unsupported") {
+      return "Geolocalización no soportada";
+    }
+
+    return "Usando ubicación por defecto";
+  }
+
+  function getLocationStatusClass() {
+    if (locationStatus === "detected") {
+      return "location-status location-status-success";
+    }
+
+    if (locationStatus === "unsupported") {
+      return "location-status location-status-warning";
+    }
+
+    return "location-status location-status-default";
+  }
 
   return (
     <main className="app-shell">
@@ -218,6 +281,12 @@ function App() {
             <div className="alert alert-warning mt-3 mb-0">{errorMessage}</div>
           )}
         </div>
+        <div className={getLocationStatusClass()}>
+          <span>{getLocationStatusText()}</span>
+          <small>
+            Lat: {mapCenter.lat.toFixed(4)} · Lng: {mapCenter.lng.toFixed(4)}
+          </small>
+        </div>
 
         <div className="results-card">
           <div className="results-header">
@@ -227,7 +296,11 @@ function App() {
 
           {sortedPlaces.length === 0 && !isSearching && (
             <p className="empty-message">
-              Selecciona una categoría y presiona “Buscar lugares”.
+              {lastSearchInfo
+                ? `No hay resultados visibles para ${lastSearchInfo.categoryLabel} dentro de ${formatDistance(
+                    lastSearchInfo.radius,
+                  )}. Intenta aumentar el radio o elegir otra categoría.`
+                : "Selecciona una categoría y presiona “Buscar lugares”."}
             </p>
           )}
 
@@ -279,12 +352,19 @@ function App() {
             }}
           />
 
-          <Marker position={[mapCenter.lat, mapCenter.lng]} icon={userLocationIcon}>
+          <Marker
+            position={[mapCenter.lat, mapCenter.lng]}
+            icon={userLocationIcon}
+          >
             <Popup>Tu ubicación de búsqueda</Popup>
           </Marker>
 
           {sortedPlaces.map((place) => (
-              <Marker key={place.id} position={[place.lat, place.lng]} icon={placeIcon}>  
+            <Marker
+              key={place.id}
+              position={[place.lat, place.lng]}
+              icon={placeIcon}
+            >
               <Popup>
                 <strong>{place.name}</strong>
                 <br />

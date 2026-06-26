@@ -42,3 +42,8 @@ button,select{font:inherit}
 .custom-marker span{display:block;width:100%;height:100%;border-radius:999px}
 .user-location-marker span{background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,.25),0 8px 24px rgba(37,99,235,.45)}
 .place-marker span{background:#f97316;border:2px solid #fff;box-shadow:0 6px 18px rgba(249,115,22,.45)}
+.location-status{display:flex;flex-direction:column;gap:.15rem;margin-top:.9rem;padding:.8rem;border-radius:16px;font-weight:700;font-size:.9rem}
+.location-status small{color:inherit;opacity:.78;font-weight:600}
+.location-status-success{color:#bbf7d0;background:rgba(22,163,74,.14);border:1px solid rgba(74,222,128,.25)}
+.location-status-default{color:#bfdbfe;background:rgba(37,99,235,.14);border:1px solid rgba(96,165,250,.25)}
+.location-status-warning{color:#fde68a;background:rgba(245,158,11,.14);border:1px solid rgba(251,191,36,.25)}
