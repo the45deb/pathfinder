@@ -1,0 +1,44 @@
+:root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#e5e7eb;background:#020617}
+*{box-sizing:border-box}
+body{margin:0;min-width:320px;min-height:100vh;background:#020617}
+button,select{font:inherit}
+.app-shell{display:grid;grid-template-columns:420px 1fr;min-height:100vh;background:linear-gradient(135deg,#020617 0,#0f172a 100%)}
+.sidebar{display:flex;flex-direction:column;gap:1rem;padding:1rem;overflow-y:auto;max-height:100vh;border-right:1px solid rgba(148,163,184,.2)}
+.brand-card,.control-card,.results-card{background:rgba(15,23,42,.92);border:1px solid rgba(148,163,184,.18);border-radius:24px;padding:1.25rem;box-shadow:0 24px 70px rgba(0,0,0,.25)}
+.brand-badge{display:inline-flex;width:fit-content;padding:.4rem .75rem;margin-bottom:1rem;border-radius:999px;color:#bfdbfe;background:rgba(37,99,235,.16);border:1px solid rgba(96,165,250,.25);font-size:.85rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.brand-card h1{margin:0;color:#f8fafc;font-size:clamp(1.8rem,3vw,2.5rem);line-height:1.05;font-weight:800}
+.brand-card p{margin:1rem 0 0;color:#94a3b8;line-height:1.6}
+.form-label{color:#cbd5e1;font-weight:700}
+.form-select{color:#e5e7eb;background-color:#020617;border-color:rgba(148,163,184,.35)}
+.form-select:focus{border-color:#60a5fa;box-shadow:0 0 0 .25rem rgba(37,99,235,.25)}
+.button-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.btn-primary{background:#2563eb;border-color:#2563eb;font-weight:700}
+.btn-primary:hover{background:#1d4ed8;border-color:#1d4ed8}
+.results-card{flex:1;min-height:260px}
+.results-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.results-header h2{margin:0;color:#f8fafc;font-size:1.25rem;font-weight:800}
+.results-header span{display:inline-flex;min-width:2rem;height:2rem;align-items:center;justify-content:center;color:#bfdbfe;background:rgba(37,99,235,.16);border-radius:999px;font-weight:800}
+.empty-message{margin:0;color:#94a3b8;line-height:1.6}
+.results-list{display:flex;flex-direction:column;gap:.75rem}
+.place-card{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.85rem;border-radius:18px;background:rgba(2,6,23,.72);border:1px solid rgba(148,163,184,.16)}
+.place-card h3{margin:0;color:#f8fafc;font-size:.98rem;font-weight:800}
+.place-card p{margin:.25rem 0 0;color:#94a3b8;font-size:.9rem}
+.map-panel{min-height:100vh}
+.map-container{width:100%;height:100vh}
+.popup-button{margin-top:.5rem;padding:.35rem .6rem;color:#fff;background:#2563eb;border:none;border-radius:8px;cursor:pointer}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#f8fafc}
+@media (max-width:920px){
+.app-shell{grid-template-columns:1fr}
+.sidebar{max-height:none;border-right:none;border-bottom:1px solid rgba(148,163,184,.2)}
+.map-panel{min-height:70vh}
+.map-container{height:70vh}
+}
+@media (max-width:520px){
+.sidebar{padding:.75rem}
+.brand-card,.control-card,.results-card{border-radius:20px;padding:1rem}
+.button-grid{grid-template-columns:1fr}
+}
+.custom-marker{background:0 0;border:none}
+.custom-marker span{display:block;width:100%;height:100%;border-radius:999px}
+.user-location-marker span{background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,.25),0 8px 24px rgba(37,99,235,.45)}
+.place-marker span{background:#f97316;border:2px solid #fff;box-shadow:0 6px 18px rgba(249,115,22,.45)}
