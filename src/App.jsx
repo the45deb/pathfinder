@@ -12,6 +12,7 @@ import L from "leaflet";
 import { CATEGORIES, DEFAULT_CATEGORY_ID } from "./data/categories";
 import { searchNearbyPlaces } from "./services/overpassService";
 import { calculateDistanceInMeters, formatDistance } from "./utils/geo";
+import { searchLocationSuggestions } from "./services/geocodingService";
 
 const userLocationIcon = L.divIcon({
   className: "custom-marker user-location-marker",
@@ -53,6 +54,10 @@ function App() {
   const [errorMessage, setErrorMessage] = useState("");
   const [locationStatus, setLocationStatus] = useState("default");
   const [lastSearchInfo, setLastSearchInfo] = useState(null);
+  const [locationQuery, setLocationQuery] = useState("");
+  const [isSearchingLocation, setIsSearchingLocation] = useState(false);
+  const [locationSuggestions, setLocationSuggestions] = useState([]);
+  const [selectedLocationName, setSelectedLocationName] = useState("");
 
   const selectedCategory = useMemo(() => {
     return (
@@ -80,6 +85,45 @@ function App() {
   useEffect(() => {
     getCurrentLocation();
   }, []);
+  useEffect(() => {
+    const cleanQuery = locationQuery.trim();
+
+    if (cleanQuery.length < 3) {
+      setLocationSuggestions([]);
+      return;
+    }
+
+    let isActive = true;
+
+    const timeoutId = setTimeout(async () => {
+      try {
+        setIsSearchingLocation(true);
+        setErrorMessage("");
+
+        const suggestions = await searchLocationSuggestions(cleanQuery);
+
+        if (isActive) {
+          setLocationSuggestions(suggestions);
+        }
+      } catch (error) {
+        console.error(error);
+
+        if (isActive) {
+          setLocationSuggestions([]);
+          setErrorMessage("No se pudieron cargar sugerencias de ubicación.");
+        }
+      } finally {
+        if (isActive) {
+          setIsSearchingLocation(false);
+        }
+      }
+    }, 500);
+
+    return () => {
+      isActive = false;
+      clearTimeout(timeoutId);
+    };
+  }, [locationQuery]);
 
   async function getCurrentLocation() {
     setErrorMessage("");
@@ -141,6 +185,34 @@ function App() {
     );
   }
 
+  function handleLocationSearch(event) {
+    event.preventDefault();
+
+    if (locationSuggestions.length > 0) {
+      handleSelectLocation(locationSuggestions[0]);
+      return;
+    }
+
+    setErrorMessage(
+      "Escribe una ciudad o zona y selecciona una opción de la lista.",
+    );
+  }
+
+  function handleSelectLocation(location) {
+    setUserPosition({
+      lat: location.lat,
+      lng: location.lng,
+    });
+
+    setSelectedLocationName(location.displayName);
+    setLocationQuery(location.displayName);
+    setLocationSuggestions([]);
+    setLocationStatus("manual");
+    setPlaces([]);
+    setLastSearchInfo(null);
+    setErrorMessage("");
+  }
+
   async function handleSearch() {
     const center = userPosition || DEFAULT_CENTER;
 
@@ -194,6 +266,10 @@ function App() {
       return "Ubicación detectada correctamente";
     }
 
+    if (locationStatus === "manual") {
+      return "Usando ubicación buscada manualmente";
+    }
+
     if (locationStatus === "unsupported") {
       return "Geolocalización no soportada";
     }
@@ -203,6 +279,10 @@ function App() {
 
   function getLocationStatusClass() {
     if (locationStatus === "detected") {
+      return "location-status location-status-success";
+    }
+
+    if (locationStatus === "manual") {
       return "location-status location-status-success";
     }
 
@@ -225,6 +305,60 @@ function App() {
         </div>
 
         <div className="control-card">
+          <form
+            onSubmit={handleLocationSearch}
+            className="location-search-form"
+          >
+            <label htmlFor="locationQuery" className="form-label">
+              Buscar ciudad o zona
+            </label>
+
+            <div className="location-search-wrapper">
+              <div className="location-search-grid">
+                <input
+                  id="locationQuery"
+                  type="text"
+                  className="form-control"
+                  placeholder="Ej. Río Bravo, Tamaulipas"
+                  value={locationQuery}
+                  onChange={(event) => {
+                    setLocationQuery(event.target.value);
+                    setSelectedLocationName("");
+                  }}
+                  autoComplete="off"
+                />
+
+                <button
+                  type="submit"
+                  className="btn btn-outline-light"
+                  disabled={isSearchingLocation}
+                >
+                  {isSearchingLocation ? "Buscando..." : "Usar"}
+                </button>
+              </div>
+
+              {locationSuggestions.length > 0 && !selectedLocationName && (
+                <div className="location-suggestions">
+                  {locationSuggestions.map((location) => (
+                    <button
+                      key={location.id}
+                      type="button"
+                      className="location-suggestion-item"
+                      onClick={() => handleSelectLocation(location)}
+                    >
+                      <span>{location.displayName}</span>
+                    <small>
+                      {location.osmClass} · {location.type} · Lat:{" "}
+                      {location.lat.toFixed(4)} · Lng: {location.lng.toFixed(4)}
+                    </small>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </form>
+
+          <hr className="control-divider" />
           <label htmlFor="category" className="form-label">
             ¿Qué quieres buscar?
           </label>
