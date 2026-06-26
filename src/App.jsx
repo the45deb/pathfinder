@@ -30,6 +30,14 @@ const placeIcon = L.divIcon({
   popupAnchor: [0, -9],
 });
 
+const favoriteIcon = L.divIcon({
+  className: "custom-marker favorite-marker",
+  html: "<span></span>",
+  iconSize: [22, 22],
+  iconAnchor: [11, 11],
+  popupAnchor: [0, -11],
+});
+
 const DEFAULT_CENTER = {
   lat: 25.9873,
   lng: -98.0945,
@@ -46,6 +54,7 @@ const RADIUS_OPTIONS = [
 ];
 
 function App() {
+  const [focusedPlace, setFocusedPlace] = useState(null);
   const [favoritePlaces, setFavoritePlaces] = useState([]);
   const [userPosition, setUserPosition] = useState(null);
   const [selectedCategoryId, setSelectedCategoryId] =
@@ -269,6 +278,14 @@ function App() {
     } finally {
       setIsSearching(false);
     }
+  }
+
+  function focusPlaceOnMap(place) {
+    setFocusedPlace({
+      id: place.id,
+      lat: place.lat,
+      lng: place.lng,
+    });
   }
 
   function openInGoogleMaps(place) {
@@ -511,6 +528,14 @@ function App() {
                   <button
                     type="button"
                     className="btn btn-sm btn-outline-light"
+                    onClick={() => focusPlaceOnMap(place)}
+                  >
+                    Ver
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-light"
                     onClick={() => toggleFavorite(place)}
                   >
                     {isFavorite(place.id) ? "Guardado" : "Guardar"}
@@ -529,50 +554,58 @@ function App() {
           </div>
         </div>
 
-              <div className="results-card favorites-card">
-        <div className="results-header">
-          <h2>Favoritos</h2>
-          <span>{favoritePlaces.length}</span>
+        <div className="results-card favorites-card">
+          <div className="results-header">
+            <h2>Favoritos</h2>
+            <span>{favoritePlaces.length}</span>
+          </div>
+
+          {favoritePlaces.length === 0 && (
+            <p className="empty-message">
+              Guarda lugares para encontrarlos rápido después.
+            </p>
+          )}
+
+          <div className="results-list">
+            {favoritePlaces.map((favorite) => (
+              <article key={favorite.id} className="place-card">
+                <div>
+                  <h3>{favorite.name}</h3>
+                  <p>
+                    Lat: {favorite.lat.toFixed(4)} · Lng:{" "}
+                    {favorite.lng.toFixed(4)}
+                  </p>
+                </div>
+
+                <div className="place-actions">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-light"
+                    onClick={() => focusPlaceOnMap(favorite)}
+                  >
+                    Ver
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-light"
+                    onClick={() => toggleFavorite(favorite)}
+                  >
+                    Quitar
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-primary"
+                    onClick={() => openInGoogleMaps(favorite)}
+                  >
+                    Abrir
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
-
-        {favoritePlaces.length === 0 && (
-          <p className="empty-message">
-            Guarda lugares para encontrarlos rápido después.
-          </p>
-        )}
-
-        <div className="results-list">
-          {favoritePlaces.map((favorite) => (
-            <article key={favorite.id} className="place-card">
-              <div>
-                <h3>{favorite.name}</h3>
-                <p>
-                  Lat: {favorite.lat.toFixed(4)} · Lng:{" "}
-                  {favorite.lng.toFixed(4)}
-                </p>
-              </div>
-
-              <div className="place-actions">
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-light"
-                  onClick={() => toggleFavorite(favorite)}
-                >
-                  Quitar
-                </button>
-
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-primary"
-                  onClick={() => openInGoogleMaps(favorite)}
-                >
-                  Abrir
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
-      </div>
       </section>
 
       <section className="map-panel">
@@ -581,7 +614,7 @@ function App() {
           zoom={14}
           className="map-container"
         >
-          <MapUpdater center={mapCenter} />
+          <MapUpdater center={mapCenter} focusedPlace={focusedPlace} />
 
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -638,18 +671,64 @@ function App() {
               </Popup>
             </Marker>
           ))}
+          {favoritePlaces
+            .filter(
+              (favorite) =>
+                !sortedPlaces.some((place) => place.id === favorite.id),
+            )
+            .map((favorite) => (
+              <Marker
+                key={`favorite-${favorite.id}`}
+                position={[favorite.lat, favorite.lng]}
+                icon={favoriteIcon}
+              >
+                <Popup>
+                  <strong>{favorite.name}</strong>
+                  <br />
+                  Favorito guardado
+                  <div className="popup-actions">
+                    <button
+                      type="button"
+                      className="popup-button popup-button-secondary"
+                      onClick={() => toggleFavorite(favorite)}
+                    >
+                      Quitar favorito
+                    </button>
+
+                    <button
+                      type="button"
+                      className="popup-button"
+                      onClick={() => openInGoogleMaps(favorite)}
+                    >
+                      Abrir en Google Maps
+                    </button>
+                  </div>
+                </Popup>
+              </Marker>
+            ))}
         </MapContainer>
       </section>
     </main>
   );
 }
 
-function MapUpdater({ center }) {
+function MapUpdater({ center, focusedPlace }) {
   const map = useMap();
 
   useEffect(() => {
     map.setView([center.lat, center.lng], 14);
   }, [center, map]);
+
+  useEffect(() => {
+    if (!focusedPlace) {
+      return;
+    }
+
+    map.flyTo([focusedPlace.lat, focusedPlace.lng], 17, {
+      animate: true,
+      duration: 0.8,
+    });
+  }, [focusedPlace, map]);
 
   return null;
 }
