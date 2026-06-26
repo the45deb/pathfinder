@@ -35,6 +35,8 @@ const DEFAULT_CENTER = {
   lng: -98.0945,
 };
 
+const FAVORITES_STORAGE_KEY = "pathfinder_favorites";
+
 const RADIUS_OPTIONS = [
   { label: "500 m", value: 500 },
   { label: "1 km", value: 1000 },
@@ -44,6 +46,7 @@ const RADIUS_OPTIONS = [
 ];
 
 function App() {
+  const [favoritePlaces, setFavoritePlaces] = useState([]);
   const [userPosition, setUserPosition] = useState(null);
   const [selectedCategoryId, setSelectedCategoryId] =
     useState(DEFAULT_CATEGORY_ID);
@@ -124,6 +127,24 @@ function App() {
       clearTimeout(timeoutId);
     };
   }, [locationQuery]);
+  useEffect(() => {
+    const storedFavorites = localStorage.getItem(FAVORITES_STORAGE_KEY);
+
+    if (!storedFavorites) {
+      return;
+    }
+
+    try {
+      const parsedFavorites = JSON.parse(storedFavorites);
+
+      if (Array.isArray(parsedFavorites)) {
+        setFavoritePlaces(parsedFavorites);
+      }
+    } catch (error) {
+      console.error("Error loading favorites:", error);
+      localStorage.removeItem(FAVORITES_STORAGE_KEY);
+    }
+  }, []);
 
   async function getCurrentLocation() {
     setErrorMessage("");
@@ -255,6 +276,41 @@ function App() {
     window.open(url, "_blank", "noopener,noreferrer");
   }
 
+  function saveFavorites(nextFavorites) {
+    setFavoritePlaces(nextFavorites);
+    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(nextFavorites));
+  }
+
+  function isFavorite(placeId) {
+    return favoritePlaces.some((favorite) => favorite.id === placeId);
+  }
+
+  function toggleFavorite(place) {
+    const placeAlreadySaved = isFavorite(place.id);
+
+    if (placeAlreadySaved) {
+      const nextFavorites = favoritePlaces.filter(
+        (favorite) => favorite.id !== place.id,
+      );
+
+      saveFavorites(nextFavorites);
+      return;
+    }
+
+    const nextFavorite = {
+      id: place.id,
+      osmId: place.osmId,
+      osmType: place.osmType,
+      name: place.name,
+      lat: place.lat,
+      lng: place.lng,
+      tags: place.tags,
+      savedAt: new Date().toISOString(),
+    };
+
+    saveFavorites([nextFavorite, ...favoritePlaces]);
+  }
+
   const mapCenter = userPosition || DEFAULT_CENTER;
 
   function getLocationStatusText() {
@@ -347,10 +403,11 @@ function App() {
                       onClick={() => handleSelectLocation(location)}
                     >
                       <span>{location.displayName}</span>
-                    <small>
-                      {location.osmClass} · {location.type} · Lat:{" "}
-                      {location.lat.toFixed(4)} · Lng: {location.lng.toFixed(4)}
-                    </small>
+                      <small>
+                        {location.osmClass} · {location.type} · Lat:{" "}
+                        {location.lat.toFixed(4)} · Lng:{" "}
+                        {location.lng.toFixed(4)}
+                      </small>
                     </button>
                   ))}
                 </div>
@@ -450,17 +507,72 @@ function App() {
                   <p>{formatDistance(place.distance)} de distancia</p>
                 </div>
 
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-primary"
-                  onClick={() => openInGoogleMaps(place)}
-                >
-                  Abrir
-                </button>
+                <div className="place-actions">
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-light"
+                    onClick={() => toggleFavorite(place)}
+                  >
+                    {isFavorite(place.id) ? "Guardado" : "Guardar"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-primary"
+                    onClick={() => openInGoogleMaps(place)}
+                  >
+                    Abrir
+                  </button>
+                </div>
               </article>
             ))}
           </div>
         </div>
+
+              <div className="results-card favorites-card">
+        <div className="results-header">
+          <h2>Favoritos</h2>
+          <span>{favoritePlaces.length}</span>
+        </div>
+
+        {favoritePlaces.length === 0 && (
+          <p className="empty-message">
+            Guarda lugares para encontrarlos rápido después.
+          </p>
+        )}
+
+        <div className="results-list">
+          {favoritePlaces.map((favorite) => (
+            <article key={favorite.id} className="place-card">
+              <div>
+                <h3>{favorite.name}</h3>
+                <p>
+                  Lat: {favorite.lat.toFixed(4)} · Lng:{" "}
+                  {favorite.lng.toFixed(4)}
+                </p>
+              </div>
+
+              <div className="place-actions">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-light"
+                  onClick={() => toggleFavorite(favorite)}
+                >
+                  Quitar
+                </button>
+
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-primary"
+                  onClick={() => openInGoogleMaps(favorite)}
+                >
+                  Abrir
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
       </section>
 
       <section className="map-panel">
@@ -504,13 +616,25 @@ function App() {
                 <br />
                 {formatDistance(place.distance)} de distancia
                 <br />
-                <button
-                  type="button"
-                  className="popup-button"
-                  onClick={() => openInGoogleMaps(place)}
-                >
-                  Abrir en Google Maps
-                </button>
+                <div className="popup-actions">
+                  <button
+                    type="button"
+                    className="popup-button popup-button-secondary"
+                    onClick={() => toggleFavorite(place)}
+                  >
+                    {isFavorite(place.id)
+                      ? "Quitar favorito"
+                      : "Guardar favorito"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="popup-button"
+                    onClick={() => openInGoogleMaps(place)}
+                  >
+                    Abrir en Google Maps
+                  </button>
+                </div>
               </Popup>
             </Marker>
           ))}

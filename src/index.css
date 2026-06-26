@@ -62,3 +62,20 @@ button,select{font:inherit}
 .location-suggestion-item:hover{background:rgba(37,99,235,.18)}
 .location-suggestion-item span{font-size:.9rem;font-weight:700;line-height:1.35}
 .location-suggestion-item small{color:#94a3b8;font-size:.78rem}
+.place-actions{display:flex;align-items:center;gap:.5rem;flex-shrink:0}
+.favorites-card{flex:initial}
+.popup-actions{display:flex;flex-direction:column;gap:.4rem;margin-top:.5rem}
+.popup-actions .popup-button{margin-top:0}
+.popup-button-secondary{background:#0f172a}
+@media (max-width:520px){
+.place-card{align-items:flex-start;flex-direction:column}
+.place-actions{width:100%}
+.place-actions .btn{flex:1}
+}
+.results-card{flex:0 0 auto;min-height:unset;overflow:visible}
+.results-card .results-list{overflow-y:auto;padding-right:.25rem}
+.results-card:not(.favorites-card) .results-list{max-height:300px}
+.favorites-card .results-list{max-height:220px}
+.results-list::-webkit-scrollbar{width:6px}
+.results-list::-webkit-scrollbar-track{background:rgba(15,23,42,.8);border-radius:999px}
+.results-list::-webkit-scrollbar-thumb{background:rgba(96,165,250,.45);border-radius:999px}
